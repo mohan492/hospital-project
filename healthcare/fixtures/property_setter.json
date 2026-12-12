@@ -1,0 +1,42 @@
+[
+	{
+		"doctype": "Property Setter",
+		"name": "Medication Linked Item-item-label",
+		"doc_type": "Medication Linked Item",
+		"field_name": "item",
+		"property": "label",
+		"value": "Medicine Item",
+		"property_type": "Text",
+		"doctype_or_field": "DocField"
+	},
+	{
+		"doctype": "Property Setter",
+		"name": "Inpatient Medication Entry-item_code-label",
+		"doc_type": "Inpatient Medication Entry",
+		"field_name": "item_code",
+		"property": "label",
+		"value": "Medicine",
+		"property_type": "Text",
+		"doctype_or_field": "DocField"
+	},
+	{
+		"doctype": "Property Setter",
+		"name": "Inpatient Medication Entry Detail-drug_code-label",
+		"doc_type": "Inpatient Medication Entry Detail",
+		"field_name": "drug_code",
+		"property": "label",
+		"value": "Medicine",
+		"property_type": "Text",
+		"doctype_or_field": "DocField"
+	},
+	{
+		"doctype": "Property Setter",
+		"name": "Inpatient Medication Entry Detail-drug_name-label",
+		"doc_type": "Inpatient Medication Entry Detail",
+		"field_name": "drug_name",
+		"property": "label",
+		"value": "Medicine Name",
+		"property_type": "Text",
+		"doctype_or_field": "DocField"
+	}
+]

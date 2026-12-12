@@ -1,5 +1,5 @@
 app_name = "healthcare"
-app_title = "Marley Health"
+app_title = "Healthcare"
 app_publisher = "earthians Health Informatics Pvt. Ltd."
 app_description = "Modern, Open Source HIS built on Frappe and ERPNext"
 app_icon = "octicon octicon-file-directory"
@@ -79,6 +79,7 @@ jinja = {
 
 before_install = "healthcare.install.before_install"
 after_install = "healthcare.setup.setup_healthcare"
+after_migrate = "healthcare.navigation.hide_unused_workspaces"
 
 # Uninstallation
 # ------------
@@ -298,4 +299,19 @@ treeviews = [
 
 company_data_to_be_ignored = [
 	"Healthcare Service Unit",
+]
+
+# Fixtures
+# ---------
+
+fixtures = [
+	{"dt": "Property Setter", "filters": [["module", "=", "Healthcare"]]},
+	{"dt": "Print Format", "filters": [["module", "=", "Healthcare"]]},
+]
+
+# Patches
+# -------
+
+patches = [
+	"healthcare.patches.v14_0.relabel_item_to_medicine"
 ]

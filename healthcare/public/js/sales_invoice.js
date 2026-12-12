@@ -1,7 +1,54 @@
 // Healthcare
+var sales_invoice_billing_companies = {
+	Hospital: "BANI Hospital PVT LTD",
+	Pharmacy: "Unique Pharmacy",
+};
+
+var show_sales_invoice_billing_dialog = async function (frm, clear_company) {
+	if (clear_company) {
+		frm.__selected_billing_company = null;
+		await frm.set_value("company", "");
+	}
+
+	var current_billing_type = Object.keys(sales_invoice_billing_companies).find(
+		type => sales_invoice_billing_companies[type] === frm.doc.company,
+	);
+	var dialog = new frappe.ui.Dialog({
+		title: __("Choose Billing Business"),
+		fields: [
+			{
+				fieldtype: "Select",
+				fieldname: "billing_type",
+				label: __("Bill For"),
+				options: "\nHospital\nPharmacy",
+				default: current_billing_type || "",
+				reqd: true,
+			},
+		],
+	});
+
+	dialog.set_primary_action(__("Continue"), async function () {
+		var values = dialog.get_values();
+		var company = values && sales_invoice_billing_companies[values.billing_type];
+		if (!company) {
+			frappe.throw(__("Please select Hospital or Pharmacy."));
+		}
+		await frm.set_value("company", company);
+		frm.__selected_billing_company = company;
+		dialog.hide();
+	});
+
+	dialog.show();
+};
+
 frappe.ui.form.on("Sales Invoice", {
 	refresh(frm) {
 		if (frm.doc.docstatus === 0 && !frm.doc.is_return) {
+			if (frm.is_new()) {
+				frm.add_custom_button(__("Choose Billing Business"), function () {
+					show_sales_invoice_billing_dialog(frm, false);
+				});
+			}
 			frm.add_custom_button(
 				__("Healthcare Services"),
 				function () {
@@ -12,8 +59,9 @@ frappe.ui.form.on("Sales Invoice", {
 						.get_value("Patient", frm.doc.patient, "customer")
 						.then(r => {
 							let link_customer = false;
-							let msg =
-								"Patient is not linked to a customer. Do you want to link the selected customer to the patient permanently?";
+							let msg = __(
+								"Patient is not linked to a customer. Do you want to link the selected customer to the patient permanently?",
+							);
 							if (r.message.customer) {
 								get_healthcare_services_to_invoice(frm, link_customer);
 							} else {
@@ -51,6 +99,9 @@ frappe.ui.form.on("Sales Invoice", {
 							if (r.message.customer) {
 								get_drugs_to_invoice(frm, link_customer);
 							} else {
+								let msg = __(
+									"Patient is not linked to a customer. Do you want to link the selected customer to the patient permanently?",
+								);
 								frappe.confirm(
 									msg,
 									() => {
@@ -77,6 +128,23 @@ frappe.ui.form.on("Sales Invoice", {
 		) {
 			frm.clear_table("items");
 			frm.refresh_field("items"); // Ensure UI updates
+		}
+		if (frm.is_new() && !frm.doc.is_return && !frm.__billing_business_prompted) {
+			frm.__billing_business_prompted = true;
+			show_sales_invoice_billing_dialog(frm, true);
+		}
+	},
+
+	before_save(frm) {
+		if (
+			frm.is_new() &&
+			!frm.doc.is_return &&
+			(!frm.__selected_billing_company ||
+				frm.doc.company !== frm.__selected_billing_company)
+		) {
+			frappe.throw(
+				__("Choose Hospital or Pharmacy using the Billing Business dialog before saving."),
+			);
 		}
 	},
 
@@ -265,10 +333,11 @@ var set_primary_action = function (frm, dialog, $results, invoice_healthcare_ser
 	dialog.set_primary_action(__("Add"), async function () {
 		let checked_values = get_checked_values($results);
 		if (checked_values.length > 0) {
-			if (invoice_healthcare_services) {
-				frm.set_value("patient", dialog.fields_dict.patient.input.value);
+			const selectedPatient = dialog.fields_dict.patient.input.value;
+			if (frm.doc.patient && frm.doc.patient !== selectedPatient) {
+				frappe.throw(__("The selected Patient does not match the invoice Patient."));
 			}
-			frm.set_value("items", []);
+			await frm.set_value("patient", selectedPatient);
 			frappe.dom.freeze(__("Adding items..."));
 			try {
 				await add_to_item_line(
